@@ -19,7 +19,7 @@ const today = () => {
   const d = new Date();
   return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 };
-const money = (v) => `<td class="num ${v < 0 ? "neg" : ""}">${euro(v)}</td>`;
+const money = (v, label = "") => `<td class="num ${v < 0 ? "neg" : ""}" data-label="${label}">${euro(v)}</td>`;
 const isSold = (a) => a.status === "Verkauft";
 
 // Versteht 8,90 / 8.90 / 1.234,56 / 1.234
@@ -168,7 +168,7 @@ async function overviewPage(params) {
   const revenue = sum(sold, "sale_price"), profit = sum(sold, "profit"), cost = sum(sold, "total_cost");
   const kpi = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
   return { html: `<h1>Übersicht</h1>
-    <form><div class="fields">
+    <form><div class="fields pair">
       ${field("Verkauft von", "von", from, 'type="date"')}${field("Verkauft bis", "bis", to, 'type="date"')}</div>
       <div class="actions"><button type="submit" class="btn primary">Zeitraum anzeigen</button><a class="btn" href="#/">Gesamten Zeitraum anzeigen</a></div></form>
     <h2>Verkäufe ${from || to ? "im Zeitraum" : "gesamt"}</h2>
@@ -192,14 +192,14 @@ async function overviewPage(params) {
 async function listPage() {
   const all = await loadAll();
   const urls = await photoUrls(all);
-  const row = (a) => `<tr><td>${urls[a.photo_path] ? `<img class="thumb" loading="lazy" src="${esc(urls[a.photo_path])}" alt="">` : '<div class="thumb"></div>'}</td>
-    <td><a href="#/artikel/${a.id}">${esc(a.article_no)}</a></td><td class="name">${esc(a.name)}<br><small>${esc(a.brand)}</small></td>
-    <td>${esc(a.status)}</td><td>${date(a.purchase_date)}</td>${money(a.total_cost)}${money(a.sale_price)}${money(a.profit)}</tr>`;
+  const row = (a) => `<tr><td class="pic">${urls[a.photo_path] ? `<img class="thumb" loading="lazy" src="${esc(urls[a.photo_path])}" alt="">` : '<div class="thumb"></div>'}</td>
+    <td class="no"><a href="#/artikel/${a.id}">${esc(a.article_no)}</a></td><td class="name">${esc(a.name)}<br><small>${esc(a.brand)}</small></td>
+    <td class="status">${esc(a.status)}</td><td class="bought">${date(a.purchase_date)}</td>${money(a.total_cost, "Kosten")}${money(a.sale_price, "Verkauft für")}${money(a.profit, "Gewinn")}</tr>`;
   return { html: `<h1>Artikel</h1><div class="fields">
       ${field("Suche (Artikelnummer, Name, Marke)", "q", "", 'type="search"')}
       ${select("Status anzeigen", "status", ["Alle", "Auf Lager", "Inseriert", "Verkauft"], "Alle")}</div>
     <div class="actions"><a class="btn primary" href="#/neu">Neuer Artikel</a><button type="button" class="btn" id="csv">Alle Artikel als CSV exportieren</button></div>
-    <p id="count"></p><div class="scroll"><table><thead><tr><th>Foto</th><th>Nummer</th><th>Artikel</th><th>Status</th><th>Gekauft</th><th class="num">Kosten</th><th class="num">Verkaufspreis</th><th class="num">Gewinn</th></tr></thead><tbody id="rows"></tbody></table></div>`,
+    <p id="count"></p><div class="scroll"><table class="cards"><thead><tr><th>Foto</th><th>Nummer</th><th>Artikel</th><th>Status</th><th>Gekauft</th><th class="num">Kosten</th><th class="num">Verkaufspreis</th><th class="num">Gewinn</th></tr></thead><tbody id="rows"></tbody></table></div>`,
   bind() {
     const q = main.querySelector("[name=q]"), status = main.querySelector("[name=status]");
     const show = () => {

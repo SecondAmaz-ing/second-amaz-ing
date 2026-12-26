@@ -42,3 +42,54 @@ input, select, textarea { display:block; width:100%; margin-top:4px; padding:10p
 .login label { margin-bottom:14px; }
 .confirm { border:1px solid var(--bad); padding:16px; background:#fff; margin:20px 0; }
 :focus-visible { outline:3px solid #d9c39a; outline-offset:2px; }
+input, select, textarea { min-width:0; max-width:100%; min-height:46px; }
+input[type=date] { -webkit-appearance:none; appearance:none; }
+td.name, h1, p { overflow-wrap:anywhere; }
+th:first-child, td:first-child { white-space:normal; }
+
+@media (max-width:700px) {
+  header { position:sticky; top:0; z-index:1; padding:12px 16px 0; }
+  nav { width:100%; justify-content:space-between; gap:0 10px; }
+  nav a, nav button { min-height:44px; padding:10px 0; font-size:.95rem; }
+  main { padding:18px 16px 48px; }
+  #message { margin:12px 16px 0; }
+  h1 { font-size:1.4rem; }
+  .fields { grid-template-columns:1fr; }
+  .fields.pair { grid-template-columns:1fr 1fr; gap:12px; }
+  .kpis { grid-template-columns:1fr 1fr; gap:8px; }
+  .kpis div { padding:11px 12px; }
+  .kpis dd { font-size:1.15rem; }
+  .actions { flex-direction:column; }
+  .btn { width:100%; min-height:48px; text-align:center; }
+  .photo { max-width:100%; margin-inline:auto; }
+  th, td { padding:10px 8px; font-size:.92rem; }
+}
+
+@media (max-width:960px) {
+  /* Artikelliste: jede Zeile wird eine Karte */
+  .scroll:has(.cards) { background:none; border:0; overflow:visible; }
+  .cards { display:block; }
+  .cards tbody { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr)); gap:10px; }
+  .cards thead { display:none; }
+  .cards tr { position:relative; display:grid; grid-template-columns:72px 1fr 1fr 1fr; align-content:start; gap:2px 10px; background:#fff; border:1px solid var(--line); padding:12px; }
+  .cards td { padding:0; border:0; }
+  .cards .pic { grid-column:1; grid-row:1/4; }
+  .cards .thumb { width:72px; height:72px; }
+  .cards .name { grid-column:2/-1; grid-row:1; font-size:1rem; }
+  .cards .no { grid-column:2/4; grid-row:2; }
+  .cards .no a::after { content:""; position:absolute; inset:0; } /* ganze Karte antippbar */
+  .cards .status { grid-column:4; grid-row:2; text-align:right; }
+  .cards .bought { display:none; }
+  .cards .num { grid-row:4; text-align:left; margin-top:8px; }
+  .cards .num::before { content:attr(data-label); display:block; color:var(--soft); font-size:.78rem; }
+  .cards .num:nth-child(6) { grid-column:1/3; }
+  .cards .num:nth-child(7) { grid-column:3; }
+  .cards .num:nth-child(8) { grid-column:4; }
+}
+
+@media (max-width:359px) {
+  nav a, nav button { font-size:.82rem; }
+  .fields.pair { grid-template-columns:1fr; }
+  th, td { padding:9px 5px; font-size:.82rem; }
+  .cards .name, .cards td { font-size:.88rem; }
+}
