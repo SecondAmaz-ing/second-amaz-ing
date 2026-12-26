@@ -10,37 +10,45 @@ create table public.articles (
   brand text not null default '',
   category text not null default '',
   notes text not null default '',
-  photo_path text,
+  photo_path text, -- Titelbild
+  more_photos text[] not null default '{}',
   status text not null default 'Auf Lager'
-    check (status in ('Auf Lager', 'Inseriert', 'Verkauft')),
+    check (status in ('Auf Lager', 'Inseriert', 'Reserviert', 'Verkauft', 'Rückgabe', 'Storno')),
+
+  -- Inserat: {"Vinted": "Link oder Artikel-ID", "eBay": ""}
+  listing_price numeric(10,2) check (listing_price >= 0),
+  listings jsonb not null default '{}' check (jsonb_typeof(listings) = 'object'),
 
   -- Einkauf, alles in Euro
-  purchase_date date not null,
+  -- month_only: nur Monat und Jahr sind bekannt, gespeichert ist der Monatserste.
+  purchase_date date,
+  purchase_month_only boolean not null default false,
   purchase_platform text not null default '',
   purchase_price numeric(10,2) not null check (purchase_price >= 0),
   purchase_shipping numeric(10,2) not null default 0 check (purchase_shipping >= 0),
+  purchase_fees numeric(10,2) not null default 0 check (purchase_fees >= 0),
+  purchase_tax numeric(10,2) not null default 0 check (purchase_tax >= 0),
   purchase_customs numeric(10,2) not null default 0 check (purchase_customs >= 0),
   purchase_other numeric(10,2) not null default 0 check (purchase_other >= 0),
 
   -- Verkauf, alles in Euro
   sale_date date,
+  sale_month_only boolean not null default false,
   sale_platform text not null default '',
   sale_price numeric(10,2) check (sale_price >= 0),
   sale_fees numeric(10,2) not null default 0 check (sale_fees >= 0),
   sale_shipping numeric(10,2) not null default 0 check (sale_shipping >= 0),
+  sale_other numeric(10,2) not null default 0 check (sale_other >= 0),
 
   total_cost numeric(12,2) generated always as
-    (purchase_price + purchase_shipping + purchase_customs + purchase_other) stored,
-  -- Ohne Verkaufspreis ist der Gewinn leer, nicht 0.
+    (purchase_price + purchase_shipping + purchase_fees + purchase_tax + purchase_customs + purchase_other) stored,
+  -- Gewinn gibt es nur bei Status Verkauft, sonst ist er leer, nicht 0.
   profit numeric(12,2) generated always as
-    (sale_price - sale_fees - sale_shipping
-     - purchase_price - purchase_shipping - purchase_customs - purchase_other) stored,
+    (case when status = 'Verkauft' then sale_price - sale_fees - sale_shipping - sale_other
+     - purchase_price - purchase_shipping - purchase_fees - purchase_tax - purchase_customs - purchase_other end) stored,
 
   unique (user_id, article_no),
-  constraint sale_complete check (
-    (status = 'Verkauft' and sale_date is not null and sale_price is not null)
-    or (status <> 'Verkauft' and sale_date is null and sale_price is null)
-  )
+  constraint sale_complete check (status <> 'Verkauft' or sale_price is not null)
 );
 
 -- Vergibt ART-2026-0001, ART-2026-0002, ... und hält die Nummer danach fest.
@@ -52,6 +60,10 @@ declare
 begin
   if tg_op = 'UPDATE' then
     new.article_no := old.article_no;
+    return new;
+  end if;
+  -- Beim Einspielen eines Backups bleibt die alte Nummer erhalten.
+  if new.article_no ~ '^ART-[0-9]{4}-[0-9]{4,6}$' then
     return new;
   end if;
   perform pg_advisory_xact_lock(hashtext('article_no'));
